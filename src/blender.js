@@ -85,4 +85,7 @@ export function addon() {
   const at = { win32: path.join(process.env.APPDATA || '', 'Blender Foundation/Blender'), darwin: path.join(os.homedir(), 'Library/Application Support/Blender') }[process.platform] || path.join(os.homedir(), '.config/blender'); const names = d => { try { return fs.readdirSync(d); } catch { return []; } };
   return names(at).some(v => [path.join(at, v, 'scripts/addons'), ...names(path.join(at, v, 'extensions')).map(r => path.join(at, v, 'extensions', r))].some(d => names(d).some(n => /blender[-_ ]?mcp|mcp[-_ ]?blender/i.test(n))));
 }
-export function start() { const exe = program(); if (!exe) throw new Error('Blender was not found on this computer'); spawn(exe, { detached: true, stdio: 'ignore' }).unref(); }
+export function start() { const exe = program(); if (!exe) throw new Error('Blender was not found on this computer'); 
+  // Not a child of Kiln: stopping or restarting Kiln must never close a Blender with unsaved work in it.
+  if (process.platform === 'win32') spawn('cmd.exe', ['/d', '/s', '/c', `"start "" "${exe}""`], { windowsVerbatimArguments: true, windowsHide: true, stdio: 'ignore' }).unref(); else spawn(exe, { detached: true, stdio: 'ignore' }).unref();
+}
