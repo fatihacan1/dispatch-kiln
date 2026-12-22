@@ -75,7 +75,8 @@ export async function look() {
 export const bring = file => run(`bpy.ops.import_scene.gltf(filepath=${JSON.stringify(file)})\nprint("ok")`, 120000);
 
 function program() {
-  const pf = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean), all = [process.env.DISPATCH_BLENDER_EXE, ...pf.map(p => path.join(p, 'Steam/steamapps/common/Blender/blender.exe')), '/Applications/Blender.app/Contents/MacOS/Blender', '/usr/bin/blender'];
+  let chosen; try { chosen = JSON.parse(fs.readFileSync(path.join(process.env.DISPATCH_HOME || path.join(os.homedir(), '.dispatch'), 'tools.json'), 'utf8')).blender?.exe; } catch {}
+  const pf = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean), all = [process.env.DISPATCH_BLENDER_EXE, chosen, ...pf.map(p => path.join(p, 'Steam/steamapps/common/Blender/blender.exe')), '/Applications/Blender.app/Contents/MacOS/Blender', '/usr/bin/blender'];
   for (const p of pf) { const d = path.join(p, 'Blender Foundation'); try { all.push(...fs.readdirSync(d).sort().reverse().map(x => path.join(d, x, 'blender.exe'))); } catch {} }
   return all.find(f => f && fs.existsSync(f)) || null;
 }
@@ -89,3 +90,17 @@ export function start() { const exe = program(); if (!exe) throw new Error('Blen
   // Not a child of Kiln: stopping or restarting Kiln must never close a Blender with unsaved work in it.
   if (process.platform === 'win32') spawn('cmd.exe', ['/d', '/s', '/c', `"start "" "${exe}""`], { windowsVerbatimArguments: true, windowsHide: true, stdio: 'ignore' }).unref(); else spawn(exe, { detached: true, stdio: 'ignore' }).unref();
 }
+
+const MODULE = 'blender_mcp_addon', FROM = 'https://raw.githubusercontent.com/ahujasid/blender-mcp/main/addon.py'; let adding = null;
+/** Puts the add-on where Dispatch puts it, under the same name: whichever of the two installs it, the other finds it there. One that is there is kept. */
+export function addAddon() { return adding ||= put().finally(() => { adding = null; }); }
+async function put() {
+  if (addon()) return { ok: true, had: true, running: await up() }; const exe = program(); if (!exe) throw new Error('Blender was not found on this computer');
+  const mac = process.platform === 'darwin', home = mac ? path.join(path.dirname(exe), '../Resources') : path.dirname(exe), version = fs.readdirSync(home).filter(n => /^\d+\.\d+$/.test(n)).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0]; if (!version) throw new Error('The version of Blender could not be read');
+  const base = { win32: path.join(process.env.APPDATA || '', 'Blender Foundation/Blender'), darwin: path.join(os.homedir(), 'Library/Application Support/Blender') }[process.platform] || path.join(os.homedir(), '.config/blender'), file = path.join(base, version, 'scripts/addons', `${MODULE}.py`);
+  const r = await fetch(FROM, { signal: AbortSignal.timeout(30000) }).catch(() => null), text = r?.ok ? await r.text() : ''; if (!/bl_info\s*=/.test(text)) throw new Error('The add-on could not be downloaded');
+  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(`${file}.new`, text); fs.renameSync(`${file}.new`, file); const py = path.join(os.tmpdir(), `kiln-addon-${process.pid}.py`); fs.writeFileSync(py, `import addon_utils, bpy\naddon_utils.enable('${MODULE}', default_set=True, persistent=True)\nbpy.ops.wm.save_userpref()\nprint('KILN enabled')\n`);
+  try { const said = await new Promise((ok, no) => { const p = spawn(exe, ['--background', '--python', py], { windowsHide: true }); let t = ''; const late = setTimeout(() => p.kill(), 90000); p.stdout.on('data', d => t += d); p.on('error', no); p.on('close', () => { clearTimeout(late); ok(t); }); }); if (!said.includes('KILN enabled')) { fs.rmSync(file, { force: true }); throw new Error('Blender did not accept the add-on'); } } finally { fs.rmSync(py, { force: true }); }
+  return { ok: true, had: false, running: await up() };
+}
+const up = () => new Promise(r => { if (process.platform !== 'win32') return r(false); const p = spawn('tasklist', ['/FI', 'IMAGENAME eq blender.exe', '/NH'], { windowsHide: true }); let t = ''; p.stdout.on('data', d => t += d); p.on('error', () => r(false)); p.on('close', () => r(/blender\.exe/i.test(t))); });

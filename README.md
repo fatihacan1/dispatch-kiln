@@ -6,9 +6,9 @@
 
 <p align="center">A tool of <a href="https://github.com/fatihacan1/dispatch-app">Dispatch</a> · Node · Sculta + three.js · local page on port 3290</p>
 
-![A steam locomotive in Kiln](docs/kiln.png)
+![An agent builds a steam locomotive in Kiln, part by part, beside the chat in Dispatch](docs/kiln.gif)
 
-Ask an agent for a model. Each part appears the moment it is written, with the line of code that made it.
+Ask an agent for a model. Each part is laid block by block the moment it is written, with the line of code that made it.
 
 - **Built live.** The agent sends one step at a time (chassis, wheels, boiler). Click a step to see it made again.
 - **Yours to change.** Click a part to move, turn, resize, recolor or hide it. The agent sees your changes and keeps them.
@@ -31,11 +31,11 @@ Kiln has its own button on the left rail. While an agent builds something, the c
 
 ## Blender
 
-Live view needs the [MCP for Blender](https://github.com/ahujasid/blender-mcp) add-on running in Blender (port 9876). Kiln only reads the scene there. Colors come over, image textures do not.
+Blender is optional. Its live view needs the [MCP for Blender](https://github.com/ahujasid/blender-mcp) add-on (port 9876). Kiln installs it with one press, in the same place Dispatch does, so installing it in either one is enough. Kiln only reads the scene there. Colors come over, image textures do not.
 
 ## How it is made
 
-`src/` is the service: `scenes.js` (steps, versions, edits), `glb.js` (reading and writing models), `motion.js` (movement, shared with the page), `blender.js`. The page is `web/app.js`; `npm run build` bundles it into `public/app.js`. `npm test` runs the tests. Models are kept in `data/`.
+`src/` is the service: `scenes.js` (steps, versions, edits), `glb.js` (reading and writing models), `motion.js` (movement, shared with the page), `blender.js`. The page is `web/app.js`, with its pixel icons and loader in `web/pixels.js`; `npm run build` bundles them into `public/app.js`. `npm test` runs the tests. Models are kept in `data/`.
 
 ## License
 

@@ -6,8 +6,8 @@
 </head>
 <body>
 <aside class="side" id="side">
-  <h1 class="brand">Kiln</h1>
-  <button class="pick" id="blender"><span data-t="Blender, live"></span></button>
+  <h1 class="brand"><img src="/favicon.svg" width="20" height="20" alt="">Kiln</h1>
+  <button class="pick" id="blender"><span>Blender</span><small id="blender-now"></small></button>
   <h2 data-t="Models"></h2>
   <nav id="scenes"></nav>
   <h2 id="parts-head" data-t="Parts"></h2>
@@ -15,28 +15,31 @@
 </aside>
 <main class="work">
   <header class="bar">
+    <canvas class="mark" id="busy" hidden></canvas>
     <select id="which" aria-label="Model"></select>
-    <strong id="title"></strong><span id="now"></span>
+    <strong id="title"></strong><span id="now" role="status"></span>
     <div class="acts">
-      <button id="replay" data-t="Replay"></button>
-      <button id="move" data-t="Pause"></button>
-      <button id="send" data-t="To Blender"></button>
-      <details id="save"><summary data-t="Export"></summary><div><a data-k="glb">GLB</a><a data-k="stl">STL</a><a data-k="obj">OBJ</a></div></details>
+      <button id="undo" data-i="undo" data-tip="Take back" data-key="Ctrl Z"></button>
+      <button id="redo" data-i="redo" data-tip="Do again" data-key="Ctrl Y"></button>
+      <button id="replay" data-i="replay" data-tip="Watch it being made"></button>
+      <button id="move" data-i="pause" data-tip="Pause" data-key="Space"></button>
+      <button id="send" data-i="send" data-tip="Send to Blender"></button>
+      <details id="save"><summary data-i="save" data-t="Export"></summary><div><a data-k="glb">GLB <small data-t="with movement"></small></a><a data-k="stl">STL <small data-t="for printing"></small></a><a data-k="obj">OBJ</a></div></details>
     </div>
   </header>
   <div class="stage" id="stage">
-    <canvas id="canvas" tabindex="0"></canvas>
-    <div class="empty" id="empty"><p id="empty-text"></p><button id="empty-act"></button></div>
+    <canvas id="canvas" tabindex="0" aria-label="3D"></canvas>
+    <div class="empty" id="empty"><canvas class="mark big" id="kiln"></canvas><p id="empty-text"></p><button id="empty-act"></button></div>
     <section class="inspect" id="inspect" hidden>
-      <header><strong id="part-name"></strong><button id="part-close" data-t="Close"></button></header>
-      <div class="modes" role="group"><button data-m="translate" data-t="Move"></button><button data-m="rotate" data-t="Rotate"></button><button data-m="scale" data-t="Scale"></button></div>
-      <label><span data-t="Color"></span><input type="color" id="color"></label>
-      <label><span data-t="Metal"></span><input type="range" id="metallic" min="0" max="1" step="0.01"></label>
-      <label><span data-t="Roughness"></span><input type="range" id="roughness" min="0" max="1" step="0.01"></label>
-      <p id="part-size"></p>
-      <div class="foot"><button id="hide" data-t="Hide"></button><button id="reset" data-t="Undo my changes"></button></div>
+      <header><strong id="part-name"></strong><button id="hide" data-i="eye" data-tip="Hide" data-key="H"></button><button id="part-close" data-i="close" data-tip="Close" data-key="Esc"></button></header>
+      <div class="modes" role="group"><button data-m="translate" data-i="move" data-tip="Move" data-key="G"></button><button data-m="rotate" data-i="turn" data-tip="Rotate" data-key="R"></button><button data-m="scale" data-i="size" data-tip="Scale" data-key="S"></button></div>
+      <label><span data-t="Color"></span><output id="color-now"></output><input type="color" id="color"></label>
+      <label class="slide"><span data-t="Metal"></span><output id="metallic-now"></output><input type="range" id="metallic" min="0" max="1" step="0.01"></label>
+      <label class="slide"><span data-t="Roughness"></span><output id="roughness-now"></output><input type="range" id="roughness" min="0" max="1" step="0.01"></label>
+      <p><span data-t="Size"></span><span id="part-size"></span></p>
+      <button id="reset" class="wide" data-t="Undo my changes"></button>
     </section>
-    <div class="views" id="views"><button data-v="fit" data-t="Fit"></button><button data-v="front" data-t="Front"></button><button data-v="right" data-t="Side"></button><button data-v="top" data-t="Top"></button><button data-v="wire" data-t="Wire" aria-pressed="false"></button></div>
+    <div class="views" id="views"><button data-v="fit" data-i="fit" data-tip="Fit" data-key="F"></button><button data-v="front" data-i="front" data-tip="Front"></button><button data-v="right" data-i="right" data-tip="Side"></button><button data-v="top" data-i="top" data-tip="Top"></button><button data-v="wire" data-i="wire" data-tip="Wire" aria-pressed="false"></button></div>
   </div>
   <footer class="line"><ol id="steps"></ol><code id="code"></code></footer>
 </main>

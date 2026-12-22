@@ -23,6 +23,7 @@ async function api(req, res, u) {
   const [, , kind, id, what] = u.pathname.split('/').map(decodeURIComponent), post = req.method === 'POST', b = post ? await body(req) : {};
   if (kind === 'events') return events(req, res, u.searchParams.get('scene') || '');
   if (kind === 'spec') return send(res, 200, await SPEC(id), 'text/plain; charset=utf-8');
+  if (kind === 'blender' && id === 'addon' && post) { try { return send(res, 200, await blender.addAddon()); } catch (e) { throw new scenes.Wrong(e.message, 502); } }
   if (kind === 'blender' && id === 'start' && post) { try { blender.start(); } catch (e) { throw new scenes.Wrong(e.message, 404); } return send(res, 200, { ok: true }); }
   if (kind !== 'scenes') throw new scenes.Wrong('not found; GET /help', 404);
   if (!id) { if (!post) return send(res, 200, scenes.list()); const s = scenes.create(b); return send(res, 200, { ok: true, id: s.id, page: `http://127.0.0.1:${PORT}/#${s.id}` }); }
