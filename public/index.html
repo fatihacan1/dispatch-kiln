@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kiln</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<aside class="side" id="side">
+  <h1 class="brand">Kiln</h1>
+  <button class="pick" id="blender"><span data-t="Blender, live"></span><i id="blender-dot"></i></button>
+  <h2 data-t="Models"></h2>
+  <nav id="scenes"></nav>
+  <h2 id="parts-head" data-t="Parts"></h2>
+  <ul id="parts"></ul>
+</aside>
+<main class="work">
+  <header class="bar">
+    <select id="which" aria-label="Model"></select>
+    <strong id="title"></strong><span id="now"></span>
+    <div class="acts">
+      <button id="replay" data-t="Replay"></button>
+      <button id="move" data-t="Pause"></button>
+      <button id="send" data-t="To Blender"></button>
+      <details id="save"><summary data-t="Export"></summary><div><a data-k="glb">GLB</a><a data-k="stl">STL</a><a data-k="obj">OBJ</a></div></details>
+    </div>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="canvas" tabindex="0"></canvas>
+    <div class="empty" id="empty"><p id="empty-text"></p><button id="empty-act"></button></div>
+    <section class="inspect" id="inspect" hidden>
+      <header><strong id="part-name"></strong><button id="part-close" data-t="Close"></button></header>
+      <div class="modes" role="group"><button data-m="translate" data-t="Move"></button><button data-m="rotate" data-t="Rotate"></button><button data-m="scale" data-t="Scale"></button></div>
+      <label><span data-t="Color"></span><input type="color" id="color"></label>
+      <label><span data-t="Metal"></span><input type="range" id="metallic" min="0" max="1" step="0.01"></label>
+      <label><span data-t="Roughness"></span><input type="range" id="roughness" min="0" max="1" step="0.01"></label>
+      <p id="part-size"></p>
+      <div class="foot"><button id="hide" data-t="Hide"></button><button id="reset" data-t="Undo my changes"></button></div>
+    </section>
+    <div class="views" id="views"><button data-v="fit" data-t="Fit"></button><button data-v="front" data-t="Front"></button><button data-v="right" data-t="Side"></button><button data-v="top" data-t="Top"></button><button data-v="wire" data-t="Wire" aria-pressed="false"></button></div>
+  </div>
+  <footer class="line"><ol id="steps"></ol><code id="code"></code></footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

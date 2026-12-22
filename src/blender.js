@@ -1,0 +1,83 @@
+// A live look into the open Blender. It speaks to the "MCP for Blender" add-on (the one Dispatch's own Blender tool uses) and only reads:
+// selection, mode and the .blend stay as they are.
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { make } from './glb.js';
+
+const PORT = Number(process.env.KILN_BLENDER_PORT || process.env.DISPATCH_BLENDER_PORT || 9876);
+export function run(code, ms = 30000) {
+  return new Promise((resolve, reject) => {
+    const s = net.connect(PORT, '127.0.0.1'); let got = ''; s.setEncoding('utf8'); s.setTimeout(ms, () => s.destroy(new Error('Blender did not answer; it may be busy')));
+    s.on('connect', () => s.write(JSON.stringify({ type: 'execute_code', params: { code } }))); s.on('error', e => reject(e.code === 'ECONNREFUSED' ? Object.assign(new Error('Blender is not open, or its MCP add-on is not running'), { offline: true }) : e)); s.on('close', () => reject(new Error('Blender closed the connection')));
+    s.on('data', d => { got += d; let j; try { j = JSON.parse(got); } catch { return; } s.destroy(); if (j.status === 'error') reject(new Error(j.message || 'Blender error')); else resolve(String(j.result?.result ?? '')); });
+  });
+}
+// Every visible object that has a surface; the triangles of one whose fingerprint is known are not sent again.
+const DUMP = `
+import bpy, json, hashlib, numpy as np
+known = json.loads(KNOWN); out = []; blob = open(FILE, "wb"); at = 0; total = 0
+dg = bpy.context.evaluated_depsgraph_get()
+def look(m):
+    r = {"name": m.name if m else "none", "color": [0.8,0.8,0.8,1.0], "metallic": 0.0, "roughness": 0.5, "emissive": [0,0,0]}
+    if not m: return r
+    r["color"] = [float(v) for v in m.diffuse_color]; r["metallic"] = float(m.metallic); r["roughness"] = float(m.roughness)
+    n = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m.node_tree else None
+    if n:
+        i = n.inputs
+        if not i["Base Color"].is_linked: r["color"][:3] = [float(v) for v in i["Base Color"].default_value[:3]]
+        if not i["Metallic"].is_linked: r["metallic"] = float(i["Metallic"].default_value)
+        if not i["Roughness"].is_linked: r["roughness"] = float(i["Roughness"].default_value)
+        if "Alpha" in i and not i["Alpha"].is_linked: r["color"][3] = float(i["Alpha"].default_value)
+        if "Emission Color" in i and not i["Emission Color"].is_linked: r["emissive"] = [float(v) * min(1.0, float(i["Emission Strength"].default_value)) for v in i["Emission Color"].default_value[:3]]
+    return r
+for o in bpy.context.scene.objects:
+    if o.type not in {"MESH","CURVE","SURFACE","FONT","META"} or not o.visible_get(): continue
+    e = o.evaluated_get(dg)
+    try: m = e.to_mesh()
+    except RuntimeError: continue
+    if m is None: continue
+    m.calc_loop_triangles(); n = len(m.loop_triangles); row = {"name": o.name, "matrix": [list(r) for r in e.matrix_world], "tris": n}
+    total += n
+    if n and total <= LIMIT:
+        co = np.empty(len(m.vertices)*3, np.float32); m.vertices.foreach_get("co", co)
+        vi = np.empty(n*3, np.int32); m.loop_triangles.foreach_get("vertices", vi); li = np.empty(n*3, np.int32); m.loop_triangles.foreach_get("loops", li)
+        mi = np.empty(n, np.int32); m.loop_triangles.foreach_get("material_index", mi)
+        no = np.empty(len(m.loops)*3, np.float32); m.corner_normals.foreach_get("vector", no)
+        looks = [look(s.material) for s in e.material_slots] or [look(None)]; mi = np.clip(mi, 0, len(looks)-1)
+        h = hashlib.sha1(); [h.update(x.tobytes()) for x in (co, vi, no, mi)]; h.update(json.dumps(looks).encode()); row["hash"] = h.hexdigest()
+        if known.get(o.name) != row["hash"]:
+            order = np.argsort(mi, kind="stable"); vi = vi.reshape(-1,3)[order].ravel(); li = li.reshape(-1,3)[order].ravel(); mi = mi[order]
+            p = co.reshape(-1,3)[vi].astype(np.float32).tobytes(); q = no.reshape(-1,3)[li].astype(np.float32).tobytes(); blob.write(p); blob.write(q)
+            row["at"] = at; row["bytes"] = len(p); at += len(p)*2
+            ids, first, count = np.unique(mi, return_index=True, return_counts=True); row["groups"] = [{"from": int(f)*3, "count": int(c)*3, "material": looks[int(i)]} for i, f, c in zip(ids, first, count)]
+        out.append(row)
+    elif n: out.append({**row, "skipped": True})
+    e.to_mesh_clear()
+blob.close(); print("KILN" + json.dumps({"file": bpy.path.basename(bpy.data.filepath), "objects": out}))
+`;
+const kept = new Map(); let turn = 0;
+/** The open Blender scene as a GLB, and whether anything in it differs from the last look. */
+export async function look() {
+  const file = path.join(os.tmpdir(), `kiln-blender-${process.pid}-${turn++ % 4}.bin`), known = Object.fromEntries([...kept].map(([k, v]) => [k, v.hash]));
+  const said = await run(`KNOWN = ${JSON.stringify(JSON.stringify(known))}\nFILE = ${JSON.stringify(file)}\nLIMIT = 3000000\n${DUMP}`); const line = said.split('\n').find(l => l.startsWith('KILN')); if (!line) throw new Error('Blender gave no answer Kiln understands'); const v = JSON.parse(line.slice(4));
+  const bytes = v.objects.some(o => o.at != null) ? fs.readFileSync(file) : Buffer.alloc(0); fs.rmSync(file, { force: true }); let changed = false; const here = new Set(), skipped = [];
+  for (const o of v.objects) {
+    if (o.skipped) { skipped.push(o.name); continue } here.add(o.name); const M = o.matrix, matrix = [0, 1, 2, 3].flatMap(c => [M[0][c], M[2][c], -M[1][c], M[3][c]]), was = kept.get(o.name);
+    if (o.at != null) { kept.set(o.name, { name: o.name, hash: o.hash, matrix, pos: Buffer.from(bytes.subarray(o.at, o.at + o.bytes)), nor: Buffer.from(bytes.subarray(o.at + o.bytes, o.at + o.bytes * 2)), groups: o.groups }); changed = true; }
+    else if (was && JSON.stringify(was.matrix) !== JSON.stringify(matrix)) { was.matrix = matrix; changed = true; }
+  }
+  for (const k of [...kept.keys()]) if (!here.has(k)) { kept.delete(k); changed = true; }
+  return { changed, file: v.file, skipped, glb: () => make([...kept.values()]) };
+}
+export const bring = file => run(`bpy.ops.import_scene.gltf(filepath=${JSON.stringify(file)})\nprint("ok")`, 120000);
+
+function program() {
+  const pf = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean), all = [process.env.DISPATCH_BLENDER_EXE, ...pf.map(p => path.join(p, 'Steam/steamapps/common/Blender/blender.exe')), '/Applications/Blender.app/Contents/MacOS/Blender', '/usr/bin/blender'];
+  for (const p of pf) { const d = path.join(p, 'Blender Foundation'); try { all.push(...fs.readdirSync(d).sort().reverse().map(x => path.join(d, x, 'blender.exe'))); } catch {} }
+  return all.find(f => f && fs.existsSync(f)) || null;
+}
+export const installed = () => !!program();
+export function start() { const exe = program(); if (!exe) throw new Error('Blender was not found on this computer'); spawn(exe, { detached: true, stdio: 'ignore' }).unref(); }

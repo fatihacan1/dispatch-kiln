@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- Kiln: a bold app tile like the other tools', a block with its upper half still glowing -->
+  <rect x="2" y="2" width="20" height="20" rx="5" fill="#2F6B52"/>
+  <path d="M12 5.2L18 8.4V11.6L12 14.8L6 11.6V8.4Z" fill="#F3B83E"/>
+  <path d="M6 12.9L12 16.1L18 12.9V15.6L12 18.8L6 15.6Z" fill="#FFF7EB"/>
+</svg>

@@ -1,0 +1,17 @@
+{
+  "name": "dispatch-kiln",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Watch 3D models take shape, part by part, while an AI agent builds them. Sculta for solid models, a live mirror for Blender, a local API for agents.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "kiln": "node src/server.js",
+    "start": "node src/server.js",
+    "build": "esbuild web/app.js --bundle --minify --format=esm --outfile=public/app.js",
+    "test": "node --test"
+  },
+  "dependencies": { "sculta-3d": "0.4.7" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.183.2" },
+  "license": "MIT"
+}
