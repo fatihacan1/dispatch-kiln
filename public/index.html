@@ -7,7 +7,7 @@
 <body>
 <aside class="side" id="side">
   <h1 class="brand"><img src="/favicon.svg" width="20" height="20" alt="">Kiln</h1>
-  <button class="pick" id="blender"><span>Blender</span><small id="blender-now"></small></button>
+  <button class="pick" id="to-blender"><span>Blender</span><small id="blender-now"></small></button>
   <h2 data-t="Models"></h2>
   <nav id="scenes"></nav>
   <h2 id="parts-head" data-t="Parts"></h2>
@@ -21,7 +21,6 @@
     <div class="acts">
       <button id="undo" data-i="undo" data-tip="Take back" data-key="Ctrl Z"></button>
       <button id="redo" data-i="redo" data-tip="Do again" data-key="Ctrl Y"></button>
-      <button id="replay" data-i="replay" data-tip="Watch it being made"></button>
       <button id="move" data-i="pause" data-tip="Pause" data-key="Space"></button>
       <button id="send" data-i="send" data-tip="Send to Blender"></button>
       <details id="save"><summary data-i="save" data-t="Export"></summary><div><a data-k="glb">GLB <small data-t="with movement"></small></a><a data-k="stl">STL <small data-t="for printing"></small></a><a data-k="obj">OBJ</a></div></details>
@@ -41,7 +40,7 @@
     </section>
     <div class="views" id="views"><button data-v="fit" data-i="fit" data-tip="Fit" data-key="F"></button><button data-v="front" data-i="front" data-tip="Front"></button><button data-v="right" data-i="right" data-tip="Side"></button><button data-v="top" data-i="top" data-tip="Top"></button><button data-v="wire" data-i="wire" data-tip="Wire" aria-pressed="false"></button></div>
   </div>
-  <footer class="line"><ol id="steps"></ol><code id="code"></code></footer>
+  <footer class="line"><button id="replay" data-i="replay" data-tip="Watch it being made"></button><ol id="steps"></ol><code id="code"></code></footer>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="/app.js"></script>

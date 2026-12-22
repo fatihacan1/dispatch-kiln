@@ -13,7 +13,7 @@ Ask an agent for a model. Each part is laid block by block the moment it is writ
 - **Built live.** The agent sends one step at a time (chassis, wheels, boiler). Click a step to see it made again.
 - **Yours to change.** Click a part to move, turn, resize, recolor or hide it. The agent sees your changes and keeps them.
 - **It moves.** Wheels, rods, doors and gears follow short formulas. The exported GLB carries the movement.
-- **Blender, live.** The scene of an open Blender shows here as it changes, and a Kiln model can be sent into Blender.
+- **Connects to Blender.** Watch an open Blender scene here live, and send Kiln models into it. [How](#works-with-blender)
 - **Export** as GLB, STL or OBJ.
 
 Good for machines, vehicles, furniture, buildings, products and 3D prints. Not for faces, animals or cloth.
@@ -25,13 +25,21 @@ npm run kiln        # http://127.0.0.1:3290
 
 Keys: `G` move, `R` rotate, `S` scale, `H` hide, `F` fit, `Ctrl+Z` take back, `Ctrl+Y` do again, `Space` pause the movement, `Esc` let go.
 
+## Works with Blender
+
+Kiln is also the live monitor for Blender. When an agent models in Blender, the scene shows in the same Kiln panel beside the chat, object by object, as it is made.
+
+![A desk lamp being modeled in Blender, live in Kiln](docs/blender.png)
+
+1. Open **Blender** in Kiln's list.
+2. If the add-on is missing, press the install button once. It is [MCP for Blender](https://github.com/ahujasid/blender-mcp), put in the same place Dispatch puts it, so installing it in either one is enough.
+3. Press **Open Blender**. The scene appears by itself.
+
+It works the other way too: **Send to Blender** puts a Kiln model into the open Blender scene. Colors come over to Kiln, image textures do not. Blender is optional; without it Kiln builds models on its own.
+
 ## In Dispatch
 
 Kiln has its own button on the left rail. While an agent builds something, the chat offers **Show live**, which opens the model beside the conversation. Agents read `GET /help`.
-
-## Blender
-
-Blender is optional. Its live view needs the [MCP for Blender](https://github.com/ahujasid/blender-mcp) add-on (port 9876). Kiln installs it with one press, in the same place Dispatch does, so installing it in either one is enough. Kiln only reads the scene there. Colors come over, image textures do not.
 
 ## How it is made
 
