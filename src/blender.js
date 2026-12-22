@@ -80,4 +80,9 @@ function program() {
   return all.find(f => f && fs.existsSync(f)) || null;
 }
 export const installed = () => !!program();
+/** The add-on, in any version of Blender here. */
+export function addon() {
+  const at = { win32: path.join(process.env.APPDATA || '', 'Blender Foundation/Blender'), darwin: path.join(os.homedir(), 'Library/Application Support/Blender') }[process.platform] || path.join(os.homedir(), '.config/blender'); const names = d => { try { return fs.readdirSync(d); } catch { return []; } };
+  return names(at).some(v => [path.join(at, v, 'scripts/addons'), ...names(path.join(at, v, 'extensions')).map(r => path.join(at, v, 'extensions', r))].some(d => names(d).some(n => /blender[-_ ]?mcp|mcp[-_ ]?blender/i.test(n))));
+}
 export function start() { const exe = program(); if (!exe) throw new Error('Blender was not found on this computer'); spawn(exe, { detached: true, stdio: 'ignore' }).unref(); }

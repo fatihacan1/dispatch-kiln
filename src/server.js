@@ -11,7 +11,7 @@ const PORT = Number(process.env.KILN_PORT || 3290), ROOT = path.resolve(path.dir
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.glb': 'model/gltf-binary', '.stl': 'model/stl', '.obj': 'text/plain', '.3mf': 'model/3mf', '.usdz': 'model/vnd.usdz+zip', '.png': 'image/png' };
 const send = (res, code, body, type = 'application/json; charset=utf-8', more = {}) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...more }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
 const body = req => new Promise((resolve, reject) => { const b = []; let n = 0; req.on('data', d => { n += d.length; if (n > 2e6) { reject(new scenes.Wrong('too long', 413)); req.destroy(); } else b.push(d); }); req.on('end', () => { try { resolve(n ? JSON.parse(Buffer.concat(b).toString('utf8')) : {}); } catch { reject(new scenes.Wrong('the body is not valid JSON')); } }); });
-const view = s => ({ ...scenes.brief(s), version: s.version, unit: s.unit, note: s.note || '', installed: s.installed, steps: s.steps, parts: s.parts, edits: s.edits, animation: s.animation });
+const view = s => ({ ...scenes.brief(s), version: s.version, unit: s.unit, note: s.note || '', installed: s.installed, addon: s.addon, steps: s.steps, parts: s.parts, edits: s.edits, animation: s.animation });
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`]);
 
 function events(req, res, id) {

@@ -19,6 +19,7 @@ test('a scene grows step by step', async () => {
   await s.drop(id, 3); await assert.rejects(s.step(id, { title: 'Bad', code: 'x = nonsense(1)' }), /nonsense/); assert.equal(s.get(id).steps.length, 2);
   await s.step(id, { n: 1, code: 'units("mm")\nbase = box(50, 20, 10)' }); assert.equal(s.get(id).steps[0].title, 'Base'); assert.deepEqual(s.get(id).steps[1].parts, ['wheel_0', 'wheel_1']);
   assert.throws(() => s.animate(id, { motions: [{ parts: ['nothing'] }] }), /no part/); assert.equal(s.animate(id, { seconds: 2, motions: [{ parts: ['wheel_*'], rotate: { y: '360*t' } }] }).moving, 2);
+  s.edit(id, { part: 'base', move: [1, 0, 0], hidden: true }); assert.deepEqual(s.edit(id, { part: 'base', reset: true, move: [2, 0, 0] }).edits.base, { move: [2, 0, 0] }); s.edit(id, { part: 'base', reset: true });
   s.edit(id, { part: 'base', move: [0, 0, 5], color: [1, 0, 0] }); const { json } = glb.read(await s.out(id, 'glb')); assert.equal(json.animations[0].channels.length, 4); assert.ok(json.nodes.some(n => n.name === 'base.edit' && Math.abs(n.matrix[13] - 0.005) < 1e-9));
   const t = glb.triangles(await s.out(id, 'glb'), 0.001), base = t.find(p => p.name === 'base').tri; near([Math.min(...base.filter((_, i) => i % 3 === 2)), Math.max(...base.filter((_, i) => i % 3 === 0))], [0, 25], 1e-3); for (const k of ['stl', 'obj', 'png']) assert.ok((await s.out(id, k)).length > 500, k); s.done(id); assert.equal(s.live(), null); s.remove(id); assert.equal(s.list().length, 0);
 });

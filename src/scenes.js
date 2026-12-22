@@ -25,12 +25,12 @@ export const brief = s => ({ id: s.id, title: s.title, status: s.status, steps: 
 export const list = () => [...all.values()].filter(s => s.id !== 'blender').sort((a, b) => b.changedAt - a.changedAt).map(brief);
 /** The scene being worked on right now, for Dispatch's "Show live" button. */
 export const live = () => { const s = [...all.values()].filter(s => s.status === 'building' && Date.now() - s.changedAt < 15 * 60e3).sort((a, b) => b.changedAt - a.changedAt)[0]; if (s) return { id: s.id, title: s.title, step: doing.get(s.id) || s.steps.at(-1)?.title || '' };
-  pulse(); return Date.now() - stirred < 60e3 ? { id: 'blender', title: 'Blender', step: '', quiet: true } : null; };
+  pulse(); return Date.now() - stirred < 180e3 ? { id: 'blender', title: 'Blender', step: newest, quiet: true } : null; };
 // Dispatch asks every two seconds; now and then that is passed on to Blender, to see whether something moves there. It costs Blender nothing.
-let stirred = 0, seen = null, felt = 0; const doing = new Map();
+let stirred = 0, seen = null, felt = 0, newest = '', there = null; const doing = new Map();
 async function pulse() {
-  if (Date.now() - felt < 6000 || mirror.watchers) return; felt = Date.now();
-  try { const now = await blender.run('import hashlib\nh = hashlib.sha1()\nfor o in bpy.context.scene.objects: h.update(repr((o.name, [round(v, 5) for r in o.matrix_world for v in r], len(o.data.vertices) if o.type == "MESH" else 0, len(o.modifiers))).encode())\nprint(h.hexdigest())', 4000); if (seen && now !== seen) stirred = Date.now(); seen = now; } catch { felt = Date.now() + 9000; seen = null; }
+  if (Date.now() - felt < 4000 || mirror.watchers) return; felt = Date.now();
+  try { const now = await blender.run('import hashlib\nh = hashlib.sha1()\nfor o in bpy.context.scene.objects: h.update(repr((o.name, [round(v, 5) for r in o.matrix_world for v in r], len(o.data.vertices) if o.type == "MESH" else 0, len(o.modifiers))).encode())\nprint(h.hexdigest())\nfor o in bpy.context.scene.objects: print(o.name)', 4000).then(r => { const [hash, ...names] = r.trim().split('\n').map(x => x.trim()); const fresh = there && names.filter(n => !there.has(n)); if (fresh?.length) newest = fresh.at(-1); there = new Set(names); return hash; }); if (seen && now !== seen) stirred = Date.now(); seen = now; } catch { felt = Date.now() + 9000; seen = null; }
 }
 export const file = id => { get(id); if (id === 'blender') { if (!mirror.glb) throw new Wrong('nothing came from Blender yet', 404); return mirror.glb; } try { return fs.readFileSync(model(id)); } catch { throw new Wrong('this scene has no parts yet', 404); } };
 
@@ -93,7 +93,7 @@ export function done(id) { const s = get(id); if (id !== 'blender') { s.status =
 const three = (v, lo, hi) => { if (!Array.isArray(v) || v.length !== 3 || !v.every(x => Number.isFinite(x) && x >= lo && x <= hi)) throw new Wrong('three numbers are needed'); return v; };
 export function edit(id, body) {
   const s = get(id); if (id === 'blender') throw new Wrong('change it in Blender'); for (const name of [body.part].flat()) {
-    if (!s.parts.some(p => p.name === name)) throw new Wrong(`there is no part ${name}`, 404); if (body.reset) { delete s.edits[name]; continue; } const e = { ...s.edits[name] };
+    if (!s.parts.some(p => p.name === name)) throw new Wrong(`there is no part ${name}`, 404); if (body.reset) delete s.edits[name]; const e = { ...s.edits[name] };
     for (const [k, lo, hi] of [['move', -1e6, 1e6], ['rotate', -1e5, 1e5], ['scale', 1e-4, 1e4], ['color', 0, 1]]) if (body[k] != null) e[k] = three(body[k], lo, hi); for (const k of ['metallic', 'roughness']) if (body[k] != null) e[k] = Math.min(1, Math.max(0, Number(body[k]) || 0)); if (body.hidden != null) e.hidden = !!body.hidden; if (!e.hidden) delete e.hidden; s.edits[name] = e; if (!Object.keys(e).length) delete s.edits[name];
   } save(s); tell(s, 'edits'); return { ok: true, edits: s.edits };
 }
@@ -108,13 +108,13 @@ export async function out(id, kind, { view = 'quad' } = {}) {
 export async function toBlender(id) { const s = get(id), f = temp('.glb'); fs.writeFileSync(f, await out(id, 'glb')); try { await blender.bring(f); } finally { fs.rmSync(f, { force: true }); } return { ok: true, title: s.title }; }
 
 // Blender is only asked while someone looks at it.
-const mirror = { glb: null, watchers: 0, busy: false }; all.set('blender', { id: 'blender', title: 'Blender', status: 'offline', createdAt: 0, changedAt: 0, version: 0, unit: 1, steps: [], parts: [], edits: {}, animation: null, installed: blender.installed() });
+const mirror = { glb: null, watchers: 0, busy: false }; all.set('blender', { id: 'blender', title: 'Blender', status: 'offline', createdAt: 0, changedAt: 0, version: 0, unit: 1, steps: [], parts: [], edits: {}, animation: null, installed: blender.installed(), addon: blender.addon() });
 async function peek() {
   if (mirror.busy || !mirror.watchers) return; mirror.busy = true; const s = all.get('blender'); let wait = 700;
   try {
     const r = await blender.look(), was = s.status; s.status = 'live'; s.note = r.skipped.length ? `${r.skipped.length} objects are too large to show here` : ''; s.title = r.file ? `Blender · ${r.file}` : 'Blender';
     if (r.changed || !mirror.glb) { mirror.glb = r.glb(); const now = glb.parts(glb.read(mirror.glb)), old = new Map(s.parts.map(p => [p.name, p])), names = new Set(now.map(p => p.name)); const changed = now.filter(p => old.get(p.name)?.shape !== p.shape).map(p => p.name), moved = now.filter(p => old.get(p.name)?.shape === p.shape && old.get(p.name).place !== p.place).map(p => p.name), removed = s.parts.filter(p => !names.has(p.name)).map(p => p.name); s.parts = now; s.version++; s.changedAt = Date.now(); tell(s, 'model', { changed, moved, removed, step: null }); } else if (was !== 'live') tell(s, 'status');
-  } catch (e) { wait = 2500; const st = e.offline ? 'offline' : 'busy'; if (s.status !== st) { s.status = st; s.note = e.message; tell(s, 'status'); } }
+  } catch (e) { wait = 2500; const st = e.offline ? 'offline' : 'busy'; if (e.offline) { const a = blender.installed(), b = blender.addon(); if (a !== s.installed || b !== s.addon) { s.installed = a; s.addon = b; s.status = ''; } } if (s.status !== st) { s.status = st; s.note = e.message; tell(s, 'status'); } }
   mirror.busy = false; if (mirror.watchers) setTimeout(peek, wait);
 }
 export function watch(id) { if (id !== 'blender') return () => {}; mirror.watchers++; peek(); return () => { mirror.watchers--; }; }

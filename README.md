@@ -23,7 +23,7 @@ npm install
 npm run kiln        # http://127.0.0.1:3290
 ```
 
-Keys: `G` move, `R` rotate, `S` scale, `H` hide, `F` fit, `Space` pause the movement, `Esc` let go.
+Keys: `G` move, `R` rotate, `S` scale, `H` hide, `F` fit, `Ctrl+Z` take back, `Ctrl+Y` do again, `Space` pause the movement, `Esc` let go.
 
 ## In Dispatch
 
