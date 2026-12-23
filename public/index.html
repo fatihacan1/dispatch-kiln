@@ -5,6 +5,7 @@
 <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<script>/* The layout is chosen before the first picture, so the wide page never shows beside the chat. */ { const panel = new URLSearchParams(location.search).get('panel') === '1'; if (panel) document.documentElement.classList.add('waiting'); if (panel || innerWidth < 760) document.body.classList.add('small'); }</script>
 <aside class="side" id="side">
   <h1 class="brand"><img src="/favicon.svg" width="20" height="20" alt="">Kiln</h1>
   <button class="pick" id="to-blender"><span>Blender</span><small id="blender-now"></small></button>

@@ -159,4 +159,4 @@ window.kiln = { open, get parts() { return parts; }, get scene() { return scene;
 (async () => { try { scenes = await call('/api/scenes'); } catch { return toast(say('Kiln does not answer')); } open(location.hash.slice(1) || (scenes.find(s => s.status === 'building') || scenes[0])?.id || ''); })();
 
 // Beside the chat: hidden until the panel stands still and the first picture is drawn.
-if (new URLSearchParams(location.search).has('panel')) { const root = document.documentElement; root.classList.add('waiting'); const go = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', go); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.replace('waiting', 'ready'))); }; document.addEventListener('visibilitychange', go); go(); }
+if (panel) { const root = document.documentElement; const go = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', go); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.replace('waiting', 'ready'))); }; document.addEventListener('visibilitychange', go); go(); }
