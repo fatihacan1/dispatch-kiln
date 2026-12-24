@@ -26,13 +26,15 @@ export const pageKey = () => KEY;
 
 function launch(exe) {
   return new Promise((ok, no) => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-studio-')), host = new URL(base).host;
+    leftovers(); const home = fs.mkdtempSync(path.join(os.tmpdir(), `kiln-studio-${process.pid}-`)), host = new URL(base).host;
     // The pipe on 3 and 4 is never used to say anything: when Kiln ends, however it ends, it closes and the browser goes with it.
     const p = spawn(exe, ['--headless=new', '--remote-debugging-pipe', `--user-data-dir=${home}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-default-apps', '--disable-domain-reliability', '--metrics-recording-only', '--disable-breakpad', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--force-color-profile=srgb', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--enable-unsafe-swiftshader', '--window-size=900,700', `http://${host}/studio.html?key=${KEY}`], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
     for (const s of p.stdio) s?.on?.('error', () => {}); p.stdio[4]?.resume(); const me = { p, home, exe }; browser = me; let up = false; const late = setTimeout(() => { p.kill(); fail(new Error('the browser did not start in 25 seconds')); }, 25000), fail = e => { clearTimeout(late); off(); no(e); }, off = arrive(r => { if (r.kind === 'own') { up = true; clearTimeout(late); off(); ok(r); } });
     p.on('error', fail); p.on('exit', () => { if (browser === me) browser = null; for (const r of [...rooms.values()]) if (r.kind === 'own') leave(r, 'the studio ended while it worked; the step may need too much memory'); if (!up) fail(new Error('the browser closed at once')); sweep(home); });
   });
 }
+/** A Kiln that was killed could not tidy up; the folder's name says whose it was. */
+function leftovers() { for (const d of fs.readdirSync(os.tmpdir())) { const pid = /^kiln-studio-(\d+)-\w+$/.exec(d)?.[1]; if (!pid || +pid === process.pid) continue; try { process.kill(+pid, 0); } catch (e) { if (e.code === 'ESRCH') sweep(path.join(os.tmpdir(), d)); } } }
 const sweep = (d, n = 0) => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 2 }); } catch { if (n < 5) setTimeout(() => sweep(d, n + 1), 700 * (n + 1)).unref(); } };
 const arrivals = new Set(), arrive = f => { arrivals.add(f); return () => arrivals.delete(f); };
 export function stop() { clearTimeout(rest); browser?.p.kill(); }
