@@ -32,10 +32,10 @@ export function formula(src) {
 export const glob = p => new RegExp(`^${String(p).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
 const axis = o => ['x', 'y', 'z'].map(k => formula(o?.[k] ?? 0));
 
-/** `{vars, motions:[{parts, pivot, rotate:{x,y,z} in degrees, move:{x,y,z}}]}` ready to be asked for any moment. */
+/** `{vars, motions:[{parts, pivot, rotate:{x,y,z} in degrees, move:{x,y,z}, on}]}` ready to be asked for any moment. */
 export function compile(animation) {
   const vars = Object.entries(animation?.vars || {}).map(([k, f]) => [k, formula(f)]);
-  const motions = (animation?.motions || []).map(m => ({ parts: [m.parts].flat().map(glob), pivot: Array.isArray(m.pivot) ? m.pivot.map(Number) : null, rotate: axis(m.rotate), move: axis(m.move) }));
+  const motions = (animation?.motions || []).map(m => ({ parts: [m.parts].flat().map(glob), pivot: Array.isArray(m.pivot) ? m.pivot.map(Number) : null, rotate: axis(m.rotate), move: axis(m.move), on: m.on ? String(m.on) : null }));
   return {
     find: name => motions.findLast(m => m.parts.some(p => p.test(name))) || null,
     at: t => { const v = { t }; for (const [k, f] of vars) v[k] = f(v); return v; },
@@ -55,6 +55,11 @@ export const up = ([x, y, z]) => [x, z, -y];
 export function pose(motion, vars, center, unit = 1) {
   const q = quat(motion.rotate.map(f => f(vars))), mv = motion.move.map(f => f(vars)), c = motion.pivot || center, r = turn(q, c);
   const [qx, qy, qz] = up(q); return { p: up(c.map((v, i) => (v + mv[i] - r[i]) * unit)), q: [qx, qy, qz, q[3]] };
+}
+/** The same for a part by its name, with what it rides on: the wheel turns, and swings with the door it sits on. */
+export function stand(moves, name, vars, centers, unit = 1, deep = 0) {
+  const m = moves.find(name); if (!m) return { p: [0, 0, 0], q: [0, 0, 0, 1] }; const own = pose(m, vars, centers(name), unit); if (!m.on || m.on === name) return own; if (deep > 8) throw new Error(`"on" goes round in a circle at ${name}`);
+  const b = stand(moves, m.on, vars, centers, unit, deep + 1), [x, y, z, w] = b.q, [a, c, d, e] = own.q, t = turn(b.q, own.p); return { p: t.map((v, i) => v + b.p[i]), q: [w * a + x * e + y * d - z * c, w * c - x * d + y * e + z * a, w * d + x * c - y * a + z * e, w * e - x * a - y * c - z * d] };
 }
 /** What the user changed by hand, as a glTF matrix (column by column) about the part's own middle. */
 export function editMatrix(e, center, unit = 1) {

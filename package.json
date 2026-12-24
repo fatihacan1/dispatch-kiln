@@ -4,14 +4,24 @@
   "private": true,
   "type": "module",
   "description": "Watch 3D models take shape, part by part, while an AI agent builds them. Sculta for solid models, a live mirror for Blender, a local API for agents.",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "kiln": "node src/server.js",
     "start": "node src/server.js",
-    "build": "esbuild web/app.js --bundle --minify --format=esm --outfile=public/app.js",
+    "build": "node build.js",
     "test": "node --test"
   },
-  "dependencies": { "sculta-3d": "0.4.7" },
-  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.183.2" },
+  "dependencies": {
+    "sculta-3d": "0.4.7"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.2",
+    "esbuild": "^0.25.0",
+    "three": "^0.183.2",
+    "three-bvh-csg": "^0.0.19",
+    "three-mesh-bvh": "^0.10.1"
+  },
   "license": "MIT"
 }

@@ -42,3 +42,6 @@ input[type=range] { appearance: none; width: 100%; height: 14px; background: non
 /* it appears once the panel is in its place */
 .waiting body { opacity: 0; } .ready body { opacity: 1; transition: opacity .3s ease-out; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+
+/* The studio lent by this page, and the pictures shown where 3D cannot be drawn. */
+#lent { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; border: 0; opacity: 0; pointer-events: none; } #flat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
